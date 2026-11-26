@@ -1,0 +1,93 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Products API", "version": "1.0.0", "description": "Gestión de productos (JavaScript + SQLite)" },
+  "paths": {
+    "/health": {
+      "get": { "summary": "Estado de la API", "responses": { "200": { "description": "OK" } } }
+    },
+    "/products": {
+      "get": {
+        "summary": "Listar productos",
+        "responses": {
+          "200": { "description": "Lista de productos", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Product" } } } } }
+        }
+      },
+      "post": {
+        "summary": "Registrar producto",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProductCreate" } } } },
+        "responses": {
+          "201": { "description": "Producto creado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Product" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/products/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "summary": "Consultar producto por ID",
+        "responses": {
+          "200": { "description": "Producto", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Product" } } } },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "put": {
+        "summary": "Actualizar producto (se pueden enviar solo los campos a cambiar)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProductUpdate" } } } },
+        "responses": {
+          "200": { "description": "Producto actualizado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Product" } } } },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "delete": {
+        "summary": "Eliminar producto",
+        "responses": {
+          "204": { "description": "Eliminado" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Id": { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1, "example": 1 } }
+    },
+    "responses": {
+      "Error": { "description": "Error", "content": { "application/json": { "schema": { "type": "object", "properties": { "error": { "type": "string" } } } } } }
+    },
+    "schemas": {
+      "ProductCreate": {
+        "type": "object",
+        "required": ["name", "price"],
+        "properties": {
+          "name": { "type": "string", "example": "Teclado" },
+          "description": { "type": "string", "example": "Teclado mecánico" },
+          "price": { "type": "number", "minimum": 0, "example": 49.9 },
+          "stock": { "type": "integer", "minimum": 0, "example": 10 }
+        }
+      },
+      "ProductUpdate": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "example": "Teclado RGB" },
+          "description": { "type": "string", "example": "Teclado mecánico con luces" },
+          "price": { "type": "number", "minimum": 0, "example": 59.9 },
+          "stock": { "type": "integer", "minimum": 0, "example": 8 }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "name": { "type": "string", "example": "Teclado" },
+          "description": { "type": "string", "example": "Teclado mecánico" },
+          "price": { "type": "number", "example": 49.9 },
+          "stock": { "type": "integer", "example": 10 },
+          "created_at": { "type": "string", "example": "2026-11-26 20:04:20" },
+          "updated_at": { "type": "string", "example": "2026-11-26 20:04:20" }
+        }
+      }
+    }
+  }
+}

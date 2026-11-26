@@ -1,0 +1,2 @@
+# Saltos de línea LF para que los archivos funcionen igual dentro de los contenedores Linux
+* text=auto eol=lf

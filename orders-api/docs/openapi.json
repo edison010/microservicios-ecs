@@ -1,0 +1,95 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Orders API", "version": "1.0.0", "description": "Gestión de pedidos (Go + SQLite)" },
+  "paths": {
+    "/health": {
+      "get": { "summary": "Estado de la API", "responses": { "200": { "description": "OK" } } }
+    },
+    "/orders": {
+      "get": {
+        "summary": "Listar pedidos",
+        "responses": {
+          "200": { "description": "Lista de pedidos", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Order" } } } } }
+        }
+      },
+      "post": {
+        "summary": "Crear pedido",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OrderCreate" } } } },
+        "responses": {
+          "201": { "description": "Pedido creado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Order" } } } },
+          "400": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/orders/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "summary": "Consultar pedido por ID",
+        "responses": {
+          "200": { "description": "Pedido", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Order" } } } },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "delete": {
+        "summary": "Eliminar pedido",
+        "responses": {
+          "204": { "description": "Eliminado" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/orders/{id}/status": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "patch": {
+        "summary": "Actualizar el estado del pedido",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StatusUpdate" } } } },
+        "responses": {
+          "200": { "description": "Pedido actualizado", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Order" } } } },
+          "404": { "$ref": "#/components/responses/Error" },
+          "422": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Id": { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1, "example": 1 } }
+    },
+    "responses": {
+      "Error": { "description": "Error", "content": { "application/json": { "schema": { "type": "object", "properties": { "error": { "type": "string" } } } } } }
+    },
+    "schemas": {
+      "OrderCreate": {
+        "type": "object",
+        "required": ["customer", "product", "quantity", "total"],
+        "properties": {
+          "customer": { "type": "string", "example": "Ana Pérez" },
+          "product": { "type": "string", "example": "Teclado" },
+          "quantity": { "type": "integer", "minimum": 1, "example": 2 },
+          "total": { "type": "number", "minimum": 0, "example": 99.8 }
+        }
+      },
+      "StatusUpdate": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": { "type": "string", "enum": ["pending", "paid", "shipped", "delivered", "cancelled"], "example": "shipped" }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "customer": { "type": "string", "example": "Ana Pérez" },
+          "product": { "type": "string", "example": "Teclado" },
+          "quantity": { "type": "integer", "example": 2 },
+          "total": { "type": "number", "example": 99.8 },
+          "status": { "type": "string", "example": "pending" },
+          "created_at": { "type": "string", "example": "2026-11-26 20:04:19" },
+          "updated_at": { "type": "string", "example": "2026-11-26 20:04:19" }
+        }
+      }
+    }
+  }
+}

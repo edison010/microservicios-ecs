@@ -1,0 +1,4 @@
+# FastAPI: framework para crear la API REST (rutas, validación, JSON)
+fastapi==0.115.6
+# Uvicorn: servidor web que ejecuta la app de FastAPI
+uvicorn==0.34.0
