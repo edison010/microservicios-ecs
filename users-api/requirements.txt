@@ -2,3 +2,5 @@
 fastapi==0.115.6
 # Uvicorn: servidor web que ejecuta la app de FastAPI
 uvicorn==0.34.0
+# boto3: SDK de AWS para usar DynamoDB (solo con DB_BACKEND=dynamodb)
+boto3==1.44.18

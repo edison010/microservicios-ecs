@@ -8,6 +8,17 @@ import (
 
 var ErrNotFound = errors.New("pedido no encontrado")
 
+// Repository es el CRUD de pedidos. Hay dos implementaciones:
+// SQLiteRepository (local, archivo orders.db) y DynamoRepository (AWS DynamoDB).
+// main.go elige una según la variable de entorno DB_BACKEND.
+type Repository interface {
+	List() ([]Order, error)
+	Get(id int64) (Order, error)
+	Create(in CreateInput) (Order, error)
+	UpdateStatus(id int64, status string) (Order, error)
+	Delete(id int64) error
+}
+
 // Tabla de pedidos
 const schema = `
 CREATE TABLE IF NOT EXISTS orders (
@@ -23,14 +34,15 @@ CREATE TABLE IF NOT EXISTS orders (
 
 const columns = "id, customer, product, quantity, total, status, created_at, updated_at"
 
-type Repository struct{ db *sql.DB }
+// SQLiteRepository guarda los pedidos en SQLite (DB_BACKEND=sqlite)
+type SQLiteRepository struct{ db *sql.DB }
 
-// NewRepository crea la tabla si no existe
-func NewRepository(db *sql.DB) (*Repository, error) {
+// NewSQLiteRepository crea la tabla si no existe
+func NewSQLiteRepository(db *sql.DB) (*SQLiteRepository, error) {
 	if _, err := db.Exec(schema); err != nil {
 		return nil, err
 	}
-	return &Repository{db: db}, nil
+	return &SQLiteRepository{db: db}, nil
 }
 
 type scanner interface{ Scan(dest ...any) error }
@@ -43,7 +55,7 @@ func scan(s scanner) (Order, error) {
 }
 
 // READ (SQL SELECT): List devuelve todos los pedidos
-func (r *Repository) List() ([]Order, error) {
+func (r *SQLiteRepository) List() ([]Order, error) {
 	rows, err := r.db.Query("SELECT " + columns + " FROM orders ORDER BY id")
 	if err != nil {
 		return nil, err
@@ -61,7 +73,7 @@ func (r *Repository) List() ([]Order, error) {
 }
 
 // READ (SQL SELECT): Get busca un pedido por ID
-func (r *Repository) Get(id int64) (Order, error) {
+func (r *SQLiteRepository) Get(id int64) (Order, error) {
 	o, err := scan(r.db.QueryRow("SELECT "+columns+" FROM orders WHERE id = ?", id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return o, ErrNotFound
@@ -70,7 +82,7 @@ func (r *Repository) Get(id int64) (Order, error) {
 }
 
 // CREATE (SQL INSERT): Create guarda un pedido nuevo
-func (r *Repository) Create(in CreateInput) (Order, error) {
+func (r *SQLiteRepository) Create(in CreateInput) (Order, error) {
 	res, err := r.db.Exec("INSERT INTO orders (customer, product, quantity, total) VALUES (?, ?, ?, ?)",
 		in.Customer, in.Product, in.Quantity, in.Total)
 	if err != nil {
@@ -81,7 +93,7 @@ func (r *Repository) Create(in CreateInput) (Order, error) {
 }
 
 // UPDATE (SQL UPDATE): UpdateStatus cambia el estado de un pedido
-func (r *Repository) UpdateStatus(id int64, status string) (Order, error) {
+func (r *SQLiteRepository) UpdateStatus(id int64, status string) (Order, error) {
 	res, err := r.db.Exec("UPDATE orders SET status = ?, updated_at = datetime('now') WHERE id = ?", status, id)
 	if err != nil {
 		return Order{}, err
@@ -93,7 +105,7 @@ func (r *Repository) UpdateStatus(id int64, status string) (Order, error) {
 }
 
 // DELETE (SQL DELETE): Delete elimina un pedido
-func (r *Repository) Delete(id int64) error {
+func (r *SQLiteRepository) Delete(id int64) error {
 	res, err := r.db.Exec("DELETE FROM orders WHERE id = ?", id)
 	if err != nil {
 		return err

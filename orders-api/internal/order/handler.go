@@ -9,9 +9,10 @@ import (
 	"strconv"
 )
 
-type Handler struct{ repo *Repository }
+// Handler usa la interfaz Repository: no sabe si detrás hay SQLite o DynamoDB
+type Handler struct{ repo Repository }
 
-func NewHandler(repo *Repository) *Handler { return &Handler{repo: repo} }
+func NewHandler(repo Repository) *Handler { return &Handler{repo: repo} }
 
 // Register define las rutas de pedidos (método + ruta).
 func (h *Handler) Register(mux *http.ServeMux) {

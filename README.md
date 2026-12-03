@@ -1,13 +1,15 @@
-# Microservicios con SQLite y Docker
+# Microservicios en AWS ECS con Fargate y DynamoDB
 
-Este proyecto tiene cuatro APIs, cada una escrita en un lenguaje distinto. Todas corren en su propio contenedor de Docker y guardan sus datos en su propia base SQLite. Ninguna comparte su base con las demás.
+Este proyecto tiene cuatro APIs, cada una escrita en un lenguaje distinto y en su propio contenedor. En local cada una guarda sus datos en su propia base SQLite con Docker Compose. En AWS las mismas imágenes corren en Amazon ECS con Fargate y cada una usa su propia tabla de Amazon DynamoDB. Ninguna comparte su base con las demás.
 
-| API | Lenguaje | Qué hace | Puerto | Base de datos |
-|-----|----------|----------|--------|---------------|
-| Users API | Python (FastAPI) | CRUD de usuarios | 8000 | users.db |
-| Auth API | Java (Spring Boot) | Registro y login | 8001 | auth.db |
-| Orders API | Go (net/http) | CRUD de pedidos | 8002 | orders.db |
-| Products API | JavaScript (Express) | CRUD de productos | 8003 | products.db |
+La base se elige con la variable `DB_BACKEND`: `sqlite` en local y `dynamodb` en AWS. El código de cada API es uno solo.
+
+| API | Lenguaje | Qué hace | Puerto | Local (SQLite) | AWS (DynamoDB) |
+|-----|----------|----------|--------|----------------|----------------|
+| Users API | Python (FastAPI) | CRUD de usuarios | 8000 | users.db | users_table |
+| Auth API | Java (Spring Boot) | Registro y login | 8001 | auth.db | auth_table |
+| Orders API | Go (net/http) | CRUD de pedidos | 8002 | orders.db | orders_table |
+| Products API | JavaScript (Express) | CRUD de productos | 8003 | products.db | products_table |
 
 ## Qué necesitas
 
@@ -151,3 +153,59 @@ products-api/        JavaScript: src/server.js, productRoutes.js, productReposit
 En las cuatro APIs las rutas, el SQL y la validación van en archivos separados. Cada API crea sus tablas al arrancar si todavía no existen. Las consultas usan parámetros para evitar inyección SQL, y los contenedores corren con un usuario sin permisos de root.
 
 Las APIs no se hablan entre sí; la actividad no lo pide. Por eso la Auth API tiene su propia tabla de credenciales, separada de los usuarios de la Users API.
+
+## Despliegue en AWS
+
+```
+Internet ──> ECS cluster microservicios-cluster (Fargate)
+               ├─ users-api    :8000 ──> DynamoDB users_table
+               ├─ auth-api     :8001 ──> DynamoDB auth_table
+               ├─ orders-api   :8002 ──> DynamoDB orders_table
+               └─ products-api :8003 ──> DynamoDB products_table
+Imágenes: Amazon ECR (un repositorio por API)   Logs: CloudWatch /ecs/<api>
+```
+
+| Pieza | Configuración |
+|-------|---------------|
+| ECR | Repositorios `users-api`, `auth-api`, `orders-api` y `products-api`, con escaneo al subir |
+| DynamoDB | Una tabla por API, clave de partición `pk` (String), pago por uso |
+| IAM | `ms-ecs-execution-role` descarga imágenes y envía logs. Cada API tiene su rol de tarea (`ms-<api>-task-role`) con permiso solo sobre su tabla |
+| ECS | Cluster `microservicios-cluster`, un servicio Fargate por API, 1 tarea cada uno, con IP pública |
+| Red | Grupo de seguridad `ms-apis-sg` con los puertos 8000 a 8003 abiertos |
+| Logs | Grupos `/ecs/users-api`, `/ecs/auth-api`, `/ecs/orders-api` y `/ecs/products-api` en CloudWatch |
+
+Las APIs no llevan claves de AWS: las credenciales salen del rol de la tarea. Las definiciones de tarea están en `aws/task-definitions/`.
+
+### Variables de entorno
+
+| Variable | Local | AWS |
+|----------|-------|-----|
+| `DB_BACKEND` | `sqlite` | `dynamodb` |
+| `DB_PATH` | `/data/<api>.db` | no se usa |
+| `DYNAMODB_TABLE` | no se usa | `<api>_table` |
+| `AWS_REGION` | no se usa | `us-east-1` |
+
+### Subir las imágenes a ECR
+
+Desde tu computadora, con Docker y la AWS CLI configurada:
+
+```bash
+AWS_ACCOUNT_ID=<tu-cuenta> AWS_REGION=us-east-1 ./aws/push-ecr.sh
+```
+
+El script inicia sesión en ECR con `aws ecr get-login-password`, construye cada imagen, la etiqueta y la sube. También se puede construir en AWS CodeBuild con `buildspec.yml`.
+
+### Probar en AWS
+
+Cada servicio tiene una IP pública que se ve en ECS > Clusters > microservicios-cluster > Tasks. Por ejemplo:
+
+```bash
+curl http://<ip-users>:8000/users
+curl -X POST http://<ip-products>:8003/products -H "content-type: application/json" -d '{"name":"Teclado","price":25,"stock":10}'
+```
+
+Para comprobar que los datos no se pierden, detén la tarea (ECS la reemplaza sola) y vuelve a consultar con la IP nueva: los registros siguen en DynamoDB.
+
+### Limpiar
+
+Al terminar, borra los servicios, el cluster, las tablas, los repositorios de ECR, los roles y los grupos de logs para no generar costos.

@@ -1,54 +1,35 @@
-# Consultas SQL de usuarios. Los "?" evitan inyección SQL.
-import sqlite3  # sqlite3: ejecuta las consultas SQL del CRUD
-
+# Repositorio de usuarios: elige la implementación según DB_BACKEND (sqlite o dynamodb).
+# main.py solo usa estas funciones; no sabe qué base de datos hay detrás.
+from .database import DB_BACKEND
+from .errors import EmailAlreadyRegistered  # noqa: F401 (main.py lo usa como repo.EmailAlreadyRegistered)
 from .schemas import UserCreate, UserUpdate
-from .security import hash_password
 
-# Columnas que se devuelven (no incluye password_hash)
-PUBLIC_COLUMNS = "id, name, email, created_at, updated_at"
-
-
-# READ (SQL SELECT): todos los usuarios
-def list_users(db: sqlite3.Connection) -> list[dict]:
-    return [dict(r) for r in db.execute(f"SELECT {PUBLIC_COLUMNS} FROM users ORDER BY id")]
+if DB_BACKEND == "dynamodb":
+    from . import repository_dynamodb as _impl
+else:
+    from . import repository_sqlite as _impl
 
 
-# READ (SQL SELECT): un usuario por ID
-def get_user(db: sqlite3.Connection, user_id: int) -> dict | None:
-    row = db.execute(f"SELECT {PUBLIC_COLUMNS} FROM users WHERE id = ?", (user_id,)).fetchone()
-    return dict(row) if row else None
+# READ: todos los usuarios (ordenados por id, sin password_hash)
+def list_users(db) -> list[dict]:
+    return _impl.list_users(db)
 
 
-# CREATE (SQL INSERT): nuevo usuario
-def create_user(db: sqlite3.Connection, data: UserCreate) -> dict:
-    cur = db.execute(
-        "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
-        (data.name, data.email.lower(), hash_password(data.password)),
-    )
-    db.commit()
-    return get_user(db, cur.lastrowid)
+# READ: un usuario por ID
+def get_user(db, user_id: int) -> dict | None:
+    return _impl.get_user(db, user_id)
 
 
-# UPDATE (SQL UPDATE): modificar usuario
-def update_user(db: sqlite3.Connection, user_id: int, data: UserUpdate) -> dict | None:
-    fields = data.model_dump(exclude_none=True)
-    if "email" in fields:
-        fields["email"] = fields["email"].lower()
-    if "password" in fields:
-        fields["password_hash"] = hash_password(fields.pop("password"))
-    if fields:
-        # Los nombres de columna vienen del modelo, no del usuario: es seguro.
-        assignments = ", ".join(f"{col} = ?" for col in fields)
-        db.execute(
-            f"UPDATE users SET {assignments}, updated_at = datetime('now') WHERE id = ?",
-            (*fields.values(), user_id),
-        )
-        db.commit()
-    return get_user(db, user_id)
+# CREATE: nuevo usuario (lanza EmailAlreadyRegistered si el email existe)
+def create_user(db, data: UserCreate) -> dict:
+    return _impl.create_user(db, data)
 
 
-# DELETE (SQL DELETE): borrar usuario
-def delete_user(db: sqlite3.Connection, user_id: int) -> bool:
-    cur = db.execute("DELETE FROM users WHERE id = ?", (user_id,))
-    db.commit()
-    return cur.rowcount > 0
+# UPDATE: modificar usuario (None si no existe)
+def update_user(db, user_id: int, data: UserUpdate) -> dict | None:
+    return _impl.update_user(db, user_id, data)
+
+
+# DELETE: borrar usuario (False si no existe)
+def delete_user(db, user_id: int) -> bool:
+    return _impl.delete_user(db, user_id)

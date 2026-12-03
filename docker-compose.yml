@@ -1,6 +1,7 @@
 name: microservices
 
-# Cada servicio tiene su propio volumen montado en /data.
+# Entorno local: cada API usa SQLite (DB_BACKEND=sqlite) en su propio volumen /data.
+# En AWS la misma imagen usa DynamoDB con DB_BACKEND=dynamodb (ver aws/).
 # Ningún volumen se comparte: cada API solo ve su propia base de datos.
 services:
   users-api:
@@ -9,6 +10,7 @@ services:
     ports:
       - "8000:8000"
     environment:
+      DB_BACKEND: sqlite
       DB_PATH: /data/users.db
     volumes:
       - users_data:/data
@@ -20,6 +22,7 @@ services:
     ports:
       - "8001:8001"
     environment:
+      DB_BACKEND: sqlite
       DB_PATH: /data/auth.db
     volumes:
       - auth_data:/data
@@ -31,6 +34,7 @@ services:
     ports:
       - "8002:8002"
     environment:
+      DB_BACKEND: sqlite
       DB_PATH: /data/orders.db
     volumes:
       - orders_data:/data
@@ -42,6 +46,7 @@ services:
     ports:
       - "8003:8003"
     environment:
+      DB_BACKEND: sqlite
       DB_PATH: /data/products.db
     volumes:
       - products_data:/data

@@ -34,43 +34,44 @@ function parseId(req, res) {
   return id;
 }
 
+// El repositorio es async (SQLite o DynamoDB). Express 5 envía los errores de las promesas al manejador de errores.
 export function productRoutes(repo) {
   const router = Router();
   const notFound = (res, id) => res.status(404).json({ error: `Producto ${id} no encontrado` });
 
   // CRUD - READ: listar productos (Express router.get)
-  router.get('/', (_req, res) => res.json(repo.list()));
+  router.get('/', async (_req, res) => res.json(await repo.list()));
 
   // CRUD - READ: buscar producto por ID (Express router.get)
-  router.get('/:id', (req, res) => {
+  router.get('/:id', async (req, res) => {
     const id = parseId(req, res);
     if (id === null) return;
-    const product = repo.get(id);
+    const product = await repo.get(id);
     return product ? res.json(product) : notFound(res, id);
   });
 
   // CRUD - CREATE: registrar producto (Express router.post)
-  router.post('/', (req, res) => {
+  router.post('/', async (req, res) => {
     const { data, error } = validateProduct(req.body);
     if (error) return res.status(422).json({ error });
-    res.status(201).json(repo.create(data));
+    res.status(201).json(await repo.create(data));
   });
 
   // CRUD - UPDATE: actualizar producto (Express router.put)
-  router.put('/:id', (req, res) => {
+  router.put('/:id', async (req, res) => {
     const id = parseId(req, res);
     if (id === null) return;
     const { data, error } = validateProduct(req.body, { partial: true });
     if (error) return res.status(422).json({ error });
-    const product = repo.update(id, data);
+    const product = await repo.update(id, data);
     return product ? res.json(product) : notFound(res, id);
   });
 
   // CRUD - DELETE: eliminar producto (Express router.delete)
-  router.delete('/:id', (req, res) => {
+  router.delete('/:id', async (req, res) => {
     const id = parseId(req, res);
     if (id === null) return;
-    return repo.remove(id) ? res.status(204).end() : notFound(res, id);
+    return (await repo.remove(id)) ? res.status(204).end() : notFound(res, id);
   });
 
   return router;

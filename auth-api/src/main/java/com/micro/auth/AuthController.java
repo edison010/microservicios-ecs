@@ -37,7 +37,10 @@ public class AuthController {
         if (repository.findPasswordHash(req.username()).isPresent()) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "El usuario ya existe"));
         }
-        repository.saveCredentials(req.username(), hasher.hash(req.password()));
+        // Si otro registro igual llegó al mismo tiempo, la base lo rechaza: también 409
+        if (!repository.saveCredentials(req.username(), hasher.hash(req.password()))) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "El usuario ya existe"));
+        }
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(Map.of("username", req.username(), "message", "Credenciales registradas"));
     }

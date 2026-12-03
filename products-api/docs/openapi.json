@@ -1,6 +1,6 @@
 {
   "openapi": "3.0.3",
-  "info": { "title": "Products API", "version": "1.0.0", "description": "Gestión de productos (JavaScript + SQLite)" },
+  "info": { "title": "Products API", "version": "1.0.0", "description": "Gestión de productos (JavaScript + SQLite o DynamoDB)" },
   "paths": {
     "/health": {
       "get": { "summary": "Estado de la API", "responses": { "200": { "description": "OK" } } }

@@ -1,0 +1,50 @@
+{
+  "family": "auth-api",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "cpu": "512",
+  "memory": "1024",
+  "runtimePlatform": {
+    "cpuArchitecture": "X86_64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "executionRoleArn": "arn:aws:iam::279729537341:role/ms-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::279729537341:role/ms-auth-task-role",
+  "containerDefinitions": [
+    {
+      "name": "auth-api",
+      "image": "279729537341.dkr.ecr.us-east-1.amazonaws.com/auth-api:v1",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 8001,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        {
+          "name": "DB_BACKEND",
+          "value": "dynamodb"
+        },
+        {
+          "name": "DYNAMODB_TABLE",
+          "value": "auth_table"
+        },
+        {
+          "name": "AWS_REGION",
+          "value": "us-east-1"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/auth-api",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}

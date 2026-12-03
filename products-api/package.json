@@ -1,7 +1,7 @@
 {
   "name": "products-api",
   "version": "1.0.0",
-  "description": "Products microservice (Express + SQLite)",
+  "description": "Products microservice (Express + SQLite o DynamoDB)",
   "type": "module",
   "main": "src/server.js",
   "engines": {
@@ -11,6 +11,8 @@
     "start": "node src/server.js"
   },
   "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1184.0",
+    "@aws-sdk/lib-dynamodb": "^3.1184.0",
     "express": "^5.1.0"
   }
 }

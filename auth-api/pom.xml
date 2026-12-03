@@ -17,7 +17,21 @@
 
     <properties>
         <java.version>21</java.version>
+        <aws.sdk.version>2.29.52</aws.sdk.version>
     </properties>
+
+    <!-- AWS SDK v2 BOM: fija versiones compatibles de todos los módulos del SDK -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${aws.sdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <!-- Spring Boot Web: framework para crear la API REST -->
@@ -46,6 +60,27 @@
             <groupId>org.xerial</groupId>
             <artifactId>sqlite-jdbc</artifactId>
             <version>3.47.1.0</version>
+        </dependency>
+        <!-- AWS SDK v2 DynamoDB: se usa cuando DB_BACKEND=dynamodb.
+             Se quitan los clientes HTTP pesados (Netty, Apache) para reducir el tamaño del jar -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>dynamodb</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>apache-client</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!-- Cliente HTTP liviano del SDK (usa HttpURLConnection de Java) -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>url-connection-client</artifactId>
         </dependency>
     </dependencies>
 

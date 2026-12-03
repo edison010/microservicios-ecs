@@ -1,7 +1,9 @@
 # Imagen base con Node.js
 FROM node:22-alpine
 
+# DB_BACKEND=sqlite (por defecto, usa DB_PATH) o dynamodb (usa DYNAMODB_TABLE y AWS_REGION; credenciales del rol de la tarea ECS)
 ENV NODE_ENV=production \
+    DB_BACKEND=sqlite \
     DB_PATH=/data/products.db
 
 WORKDIR /app

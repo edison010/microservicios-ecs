@@ -1,0 +1,24 @@
+# Construye las 4 imágenes y las sube a Amazon ECR (AWS CodeBuild).
+# Variables: AWS_ACCOUNT_ID y AWS_DEFAULT_REGION (las pone CodeBuild), IMAGE_TAG (por defecto v1).
+version: 0.2
+env:
+  variables:
+    IMAGE_TAG: v1
+phases:
+  pre_build:
+    commands:
+      - REGISTRY=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $REGISTRY
+  build:
+    commands:
+      - |
+        for svc in users auth orders products; do
+          docker build -t $REGISTRY/$svc-api:$IMAGE_TAG -t $REGISTRY/$svc-api:latest ./$svc-api
+        done
+  post_build:
+    commands:
+      - |
+        for svc in users auth orders products; do
+          docker push $REGISTRY/$svc-api:$IMAGE_TAG
+          docker push $REGISTRY/$svc-api:latest
+        done

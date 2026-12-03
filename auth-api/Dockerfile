@@ -8,7 +8,11 @@ RUN mvn -q -B package -DskipTests
 
 # --- Etapa 2: imagen final, solo con Java para ejecutar ---
 FROM eclipse-temurin:21-jre
+# Base de datos: DB_BACKEND=sqlite usa DB_PATH; DB_BACKEND=dynamodb usa DYNAMODB_TABLE y AWS_REGION
+ENV DB_BACKEND=sqlite
 ENV DB_PATH=/data/auth.db
+# La JVM usa como máximo el 75 % de la memoria del contenedor
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
 WORKDIR /app
 COPY --from=build /src/target/auth-api.jar app.jar
 

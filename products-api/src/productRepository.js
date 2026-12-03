@@ -1,4 +1,5 @@
-// Consultas SQL de productos. Los parámetros evitan inyección SQL.
+// Repositorio SQLite: consultas SQL de productos. Los parámetros evitan inyección SQL.
+// Expone la misma interfaz async que el repositorio DynamoDB (list, get, create, update, remove).
 export function createProductRepository(db) {
   // Consultas preparadas
   const stmt = {
@@ -20,20 +21,21 @@ export function createProductRepository(db) {
   };
 
   return {
-    list: () => stmt.list.all(),
-    get: (id) => stmt.get.get(id),
-    create(data) {
+    list: async () => stmt.list.all(),
+    get: async (id) => stmt.get.get(id),
+    async create(data) {
       const { lastInsertRowid } = stmt.insert.run({ description: '', stock: 0, ...data });
       return stmt.get.get(lastInsertRowid);
     },
     // Mezcla los cambios con los datos actuales y guarda
-    update(id, changes) {
+    async update(id, changes) {
       const current = stmt.get.get(id);
       if (!current) return undefined;
       const { name, description, price, stock } = { ...current, ...changes };
       stmt.update.run({ id, name, description, price, stock });
       return stmt.get.get(id);
     },
-    remove: (id) => stmt.remove.run(id).changes > 0,
+    remove: async (id) => stmt.remove.run(id).changes > 0,
+    close: () => db.close(),
   };
 }
